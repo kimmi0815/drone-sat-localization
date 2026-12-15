@@ -1,0 +1,21 @@
+[project]
+name = "drone-sat-localization"
+version = "0.1.0"
+description = "Two-stage aerial-to-satellite visual geolocation (Dual-Scale DINOv3 retrieval + proof-mark fine-tuned RoMa matcher)"
+readme = "README.md"
+requires-python = ">=3.11,<3.13"
+license = { text = "MIT" }
+dependencies = [
+    "torch>=2.4",
+    "torchvision",
+    "timm>=1.0.19",
+    "romatch>=0.1.2",
+    "numpy>=1.26",
+    "pillow>=10.0",
+    "opencv-python-headless>=4.9",
+    "requests>=2.31",
+    "tqdm>=4.66",
+]
+
+[project.scripts]
+drone-sat-demo = "demo.localize_demo:main"

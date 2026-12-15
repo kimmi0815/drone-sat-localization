@@ -1,0 +1,945 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>drone-sat-localization — 199-Frame Benchmark Explorer</title>
+<style>
+  :root {
+    /* Radix Colors — Slate Dark, Indigo Dark, Grass Dark, Amber Dark, Ruby Dark */
+    --slate-1: #111113;
+    --slate-2: #18191b;
+    --slate-3: #212225;
+    --slate-4: #272a2d;
+    --slate-6: #363a3f;
+    --slate-7: #43484e;
+    --slate-9: #696e77;
+    --slate-11: #b0b4ba;
+    --slate-12: #edeef0;
+
+    --indigo-3: #182449;
+    --indigo-6: #2b4490;
+    --indigo-9: #3e63dd;
+    --indigo-11: #9eb1ff;
+
+    --grass-3: #153226;
+    --grass-9: #46a758;
+    --grass-11: #71d083;
+
+    --amber-9: #ffc53d;
+    --amber-11: #ffca16;
+
+    --ruby-3: #3b1219;
+    --ruby-9: #e54666;
+    --ruby-11: #ff949d;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--slate-1);
+    color: var(--slate-12);
+    font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .container {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 28px 20px 64px;
+  }
+
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    padding-bottom: 18px;
+    border-bottom: 0.5px solid var(--slate-6);
+    margin-bottom: 24px;
+  }
+  .title-group h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .title-group p {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: var(--slate-11);
+  }
+  .header-links {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--slate-11);
+    background: var(--slate-2);
+    border: 0.5px solid var(--slate-6);
+    border-radius: 6px;
+    padding: 4px 10px;
+    text-decoration: none;
+  }
+  .badge.accent {
+    color: var(--indigo-11);
+    background: var(--indigo-3);
+    border-color: var(--indigo-6);
+  }
+
+  .section {
+    background: var(--slate-2);
+    border: 0.5px solid var(--slate-6);
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 18px;
+  }
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  .section-head h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .section-head .sub {
+    font-size: 12px;
+    color: var(--slate-11);
+  }
+
+  /* Controls */
+  .controls {
+    display: grid;
+    grid-template-columns: 2fr 1.6fr 1fr 1fr;
+    gap: 12px;
+    padding: 12px;
+    background: var(--slate-1);
+    border: 0.5px solid var(--slate-6);
+    border-radius: 6px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 900px) {
+    .controls { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 560px) {
+    .controls { grid-template-columns: 1fr; }
+  }
+  .ctrl {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .ctrl label {
+    font-size: 12px;
+    color: var(--slate-11);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .ctrl label strong {
+    color: var(--slate-12);
+    font-variant-numeric: tabular-nums;
+  }
+  select {
+    background: var(--slate-3);
+    color: var(--slate-12);
+    border: 0.5px solid var(--slate-6);
+    border-radius: 6px;
+    padding: 6px 8px;
+    font-size: 12px;
+    outline: none;
+  }
+  select:focus { border-color: var(--indigo-9); }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--indigo-9);
+    cursor: pointer;
+    margin: 4px 0 0;
+  }
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--slate-11);
+  }
+  .toggle-row input { accent-color: var(--indigo-9); cursor: pointer; }
+
+  /* KPI Grid */
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 760px) {
+    .kpis { grid-template-columns: repeat(2, 1fr); }
+  }
+  .kpi {
+    background: var(--slate-3);
+    border: 0.5px solid var(--slate-6);
+    border-radius: 6px;
+    padding: 12px 14px;
+  }
+  .kpi .k-label {
+    font-size: 12px;
+    color: var(--slate-11);
+  }
+  .kpi .k-val {
+    font-size: 26px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+    line-height: 1.2;
+  }
+  .kpi .k-sub {
+    font-size: 12px;
+    color: var(--slate-11);
+    font-variant-numeric: tabular-nums;
+    margin-top: 4px;
+  }
+
+  /* Two-column layouts */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 860px) {
+    .two-col { grid-template-columns: 1fr; }
+  }
+
+  /* Bar list */
+  .bar-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 112px 1fr 112px;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+  }
+  .bar-row.wide-label {
+    grid-template-columns: 170px 1fr 84px;
+  }
+  .bar-name {
+    color: var(--slate-12);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bar-track {
+    position: relative;
+    height: 18px;
+    background: var(--slate-1);
+    border: 0.5px solid var(--slate-6);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    background: var(--indigo-9);
+    border-radius: 3px;
+    transition: width 120ms ease;
+  }
+  .bar-fill.secondary {
+    background: var(--slate-7);
+    opacity: 0.55;
+  }
+  .bar-fill.green { background: var(--grass-9); }
+  .bar-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    color: var(--slate-11);
+  }
+  .bar-num strong { color: var(--slate-12); }
+
+  /* SVG Chart */
+  .chart-box {
+    background: var(--slate-1);
+    border: 0.5px solid var(--slate-6);
+    border-radius: 6px;
+    padding: 12px;
+  }
+  svg.chart {
+    width: 100%;
+    height: 220px;
+    display: block;
+  }
+
+  /* McNemar & 199-frame dot matrix */
+  .h2h-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 680px) { .h2h-controls { grid-template-columns: 1fr; } }
+
+  .matrix-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14px, 1fr));
+    gap: 4px;
+    padding: 10px;
+    background: var(--slate-1);
+    border: 0.5px solid var(--slate-6);
+    border-radius: 6px;
+  }
+  .cell-dot {
+    aspect-ratio: 1;
+    border-radius: 3px;
+    border: 0.5px solid transparent;
+    cursor: default;
+  }
+  .cell-dot.both-hit { background: var(--indigo-9); }
+  .cell-dot.b-win { background: var(--grass-9); }
+  .cell-dot.a-win { background: var(--ruby-9); }
+  .cell-dot.both-miss { background: var(--slate-4); }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--slate-11);
+  }
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    display: inline-block;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  th, td {
+    padding: 7px 8px;
+    border-bottom: 0.5px solid var(--slate-6);
+    text-align: right;
+  }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--slate-11); font-weight: 500; }
+
+  .pill-stat {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    background: var(--slate-3);
+    border: 0.5px solid var(--slate-6);
+  }
+  .pill-stat.pos { color: var(--grass-11); background: var(--grass-3); }
+  .pill-stat.neg { color: var(--ruby-11); background: var(--ruby-3); }
+
+  footer {
+    margin-top: 28px;
+    font-size: 12px;
+    color: var(--slate-11);
+    border-top: 0.5px solid var(--slate-6);
+    padding-top: 14px;
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="title-group">
+      <h1>drone-sat-localization — Benchmark Explorer</h1>
+      <p>199 real aerial frames &middot; 4 &times; 4 km search windows (576 anchors, 160 m stride, hit &le; 160 m) &middot; Strictly anonymized numeric outputs</p>
+    </div>
+    <div class="header-links">
+      <span class="badge accent">Lite Release: real_l5@2000 + corr_v7@4500</span>
+      <span class="badge">SOTA v3: 35.7% R@1 (71/199)</span>
+    </div>
+  </header>
+
+  <!-- Section 1: Live Score Fusion & View Routing Lab -->
+  <section class="section">
+    <div class="section-head">
+      <h2>1. Live Score Fusion &amp; View-Routing Lab</h2>
+      <span class="sub">Score = sim + w &times; cert_mean (re-computed on all 199 frames in browser)</span>
+    </div>
+
+    <div class="controls">
+      <div class="ctrl">
+        <label for="trackSelect">Pipeline Track</label>
+        <select id="trackSelect"></select>
+        <div class="toggle-row">
+          <input type="checkbox" id="fpvRouteToggle">
+          <label for="fpvRouteToggle" style="display:inline;color:var(--slate-11);cursor:pointer;">Hard-route FPV frames (16/199) to dedicated frustum model</label>
+        </div>
+      </div>
+
+      <div class="ctrl">
+        <label for="weightSlider">Fusion weight w <strong id="weightVal">1.00</strong></label>
+        <input type="range" id="weightSlider" min="0" max="2" step="0.05" value="1.00">
+        <div class="toggle-row">
+          <input type="checkbox" id="certOnlyToggle">
+          <label for="certOnlyToggle" style="display:inline;color:var(--slate-11);cursor:pointer;">Certainty only (ignore Stage-1 sim)</label>
+        </div>
+      </div>
+
+      <div class="ctrl">
+        <label for="splitSelect">Test Split</label>
+        <select id="splitSelect">
+          <option value="all">All 199 frames</option>
+          <option value="owl_v0">Set A — owl_v0 (67)</option>
+          <option value="owl_v1">Set B — owl_v1 unseen (132)</option>
+        </select>
+      </div>
+
+      <div class="ctrl">
+        <label for="viewSelect">View Type</label>
+        <select id="viewSelect">
+          <option value="all">All views</option>
+          <option value="oblique">Oblique (112)</option>
+          <option value="nadir">Nadir (35)</option>
+          <option value="thermal">Thermal (34)</option>
+          <option value="fpv">FPV (16)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="kpis">
+      <div class="kpi">
+        <div class="k-label">R@1 (hit &le; 160 m)</div>
+        <div class="k-val" id="kpiR1">—</div>
+        <div class="k-sub" id="kpiR1Sub">—</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">R@5</div>
+        <div class="k-val" id="kpiR5">—</div>
+        <div class="k-sub" id="kpiR5Sub">—</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">R@20</div>
+        <div class="k-val" id="kpiR20">—</div>
+        <div class="k-sub" id="kpiR20Sub">—</div>
+      </div>
+      <div class="kpi">
+        <div class="k-label">Metre Precision (Top-1)</div>
+        <div class="k-val" id="kpiM50">—</div>
+        <div class="k-sub" id="kpiM160">—</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div>
+        <div class="section-head" style="margin-bottom:10px;">
+          <h2>Breakdown by View Type</h2>
+          <span class="sub">Solid = R@1 &middot; Faded = R@5</span>
+        </div>
+        <div class="bar-list" id="viewBars"></div>
+      </div>
+      <div>
+        <div class="section-head" style="margin-bottom:10px;">
+          <h2>Top-1 Centre Error Distribution</h2>
+          <span class="sub">Homography predicted frame centre vs ground truth</span>
+        </div>
+        <div class="bar-list" id="errBars"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 2: Confidence Calibration -->
+  <section class="section">
+    <div class="section-head">
+      <h2>2. Confidence Calibration (&ldquo;Knowing When It Knows&rdquo;)</h2>
+      <span class="sub">Abstain when Top-1 RoMa certainty falls below threshold</span>
+    </div>
+
+    <div class="two-col" style="align-items:center;">
+      <div class="chart-box">
+        <svg id="calChart" class="chart" viewBox="0 0 480 220" preserveAspectRatio="xMidYMid meet"></svg>
+      </div>
+      <div>
+        <div class="ctrl" style="margin-bottom:14px;">
+          <label for="certThrSlider">Certainty threshold <strong id="certThrVal">0.080</strong></label>
+          <input type="range" id="certThrSlider" min="0" max="0.40" step="0.005" value="0.08">
+        </div>
+        <div class="kpis" style="grid-template-columns:1fr 1fr;margin-bottom:10px;">
+          <div class="kpi">
+            <div class="k-label">Precision (R@1 on kept)</div>
+            <div class="k-val" id="calPrec">—</div>
+            <div class="k-sub" id="calPrecSub">—</div>
+          </div>
+          <div class="kpi">
+            <div class="k-label">Coverage (frames kept)</div>
+            <div class="k-val" id="calCov">—</div>
+            <div class="k-sub" id="calCovSub">—</div>
+          </div>
+        </div>
+        <div style="font-size:12px;color:var(--slate-11);">
+          High RoMa dense certainty strongly separates true localizations from false positives. Evaluated on non-overridden frames of the currently selected track and filter.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 3: Head-to-Head McNemar Comparison -->
+  <section class="section">
+    <div class="section-head">
+      <h2>3. Head-to-Head McNemar Comparison</h2>
+      <span class="sub">Exact two-sided McNemar test across all 199 frames</span>
+    </div>
+
+    <div class="h2h-controls">
+      <div class="ctrl">
+        <label for="sysASelect">System A (Reference)</label>
+        <select id="sysASelect"></select>
+      </div>
+      <div class="ctrl">
+        <label for="sysBSelect">System B (Candidate)</label>
+        <select id="sysBSelect"></select>
+      </div>
+    </div>
+
+    <div class="two-col" style="align-items:start;">
+      <div>
+        <div id="mcnemarSummary" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;"></div>
+        <div class="matrix-grid" id="dotMatrix"></div>
+        <div class="legend">
+          <span class="legend-item"><span class="swatch" style="background:var(--grass-9)"></span>B gained</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--ruby-9)"></span>B lost</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--indigo-9)"></span>Both hit</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--slate-4)"></span>Both miss</span>
+        </div>
+      </div>
+      <div>
+        <table>
+          <thead>
+            <tr><th>Slice</th><th>N</th><th>Sys A R@1</th><th>Sys B R@1</th><th>&Delta; (+ / &minus;)</th></tr>
+          </thead>
+          <tbody id="h2hTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 4: Progression & Dual-Scale Ablation -->
+  <section class="section">
+    <div class="two-col">
+      <div>
+        <div class="section-head" style="margin-bottom:10px;">
+          <h2>4. Benchmark Progression (All 199 Frames)</h2>
+          <span class="sub">R@1 from zero-shot DINOv3 to SOTA v3</span>
+        </div>
+        <div class="bar-list" id="milestoneBars"></div>
+      </div>
+      <div>
+        <div class="section-head" style="margin-bottom:10px;">
+          <h2>5. Dual-Scale Stage-1 Ablation (320 m vs 320+640 m)</h2>
+          <span class="sub">Every model gained R@1 at identical 160 m anchors</span>
+        </div>
+        <table id="dualTable">
+          <thead>
+            <tr><th>Stage-1 Model</th><th>320 m R@1</th><th>Dual R@1</th><th>Gain</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>Data source: anonymized 199-frame real aerial benchmark (zero images, coordinates, or post IDs).</span>
+    <span>MIT License (code &amp; explorer) &middot; DINOv3 License applies to released Stage-1 weights.</span>
+  </footer>
+</div>
+
+<script src="benchmark_data.js"></script>
+<script>
+(async function () {
+  const DATA = window.BENCHMARK_199 || await fetch("../data/benchmark_199.json").then(r => r.json());
+  const FRAMES = DATA.frames;
+  const TRACKS = DATA.tracks;
+
+  // Helpers
+  function wilsonCI(k, n) {
+    if (!n) return [0, 0];
+    const z = 1.96, p = k / n, d = 1 + (z * z) / n;
+    const ctr = (p + (z * z) / (2 * n)) / d;
+    const half = (z * Math.sqrt((p * (1 - p) + (z * z) / (4 * n)) / n)) / d;
+    return [Math.max(0, (ctr - half) * 100), Math.min(100, (ctr + half) * 100)];
+  }
+
+  function logComb(n, k) {
+    let s = 0;
+    for (let i = 1; i <= k; i++) s += Math.log(n - k + i) - Math.log(i);
+    return s;
+  }
+
+  function exactMcNemar(aHits, bHits) {
+    let gained = 0, lost = 0, both = 0, miss = 0;
+    for (let i = 0; i < aHits.length; i++) {
+      if (aHits[i] && bHits[i]) both++;
+      else if (!aHits[i] && bHits[i]) gained++;
+      else if (aHits[i] && !bHits[i]) lost++;
+      else miss++;
+    }
+    const n = gained + lost;
+    let p = 1.0;
+    if (n > 0) {
+      const k = Math.min(gained, lost);
+      let sum = 0;
+      for (let i = 0; i <= k; i++) sum += Math.exp(logComb(n, i) - n * Math.LN2);
+      p = Math.min(1.0, 2.0 * sum);
+    }
+    return { gained, lost, both, miss, p };
+  }
+
+  function evalTrack(trackKey, w, certOnly, fpvRoute) {
+    const candsList = TRACKS[trackKey].cands;
+    return FRAMES.map((f, idx) => {
+      if (fpvRoute && f.fpv) {
+        const rk = f.fpv.zf_rank;
+        return {
+          r1: rk <= 1, r5: rk <= 5, r20: rk <= 20,
+          err: f.fpv.err, cert: null, routed: true
+        };
+      }
+      const cs = candsList[idx];
+      let bestIdx = 0, bestScore = -Infinity;
+      const scores = new Array(cs.length);
+      for (let j = 0; j < cs.length; j++) {
+        const s = certOnly ? cs[j][1] : cs[j][0] + w * cs[j][1];
+        scores[j] = s;
+        if (s > bestScore) { bestScore = s; bestIdx = j; }
+      }
+      const order = cs.map((_, j) => j).sort((a, b) => scores[b] - scores[a]);
+      const top = cs[bestIdx];
+      let r5 = false, r20 = false;
+      for (let k = 0; k < Math.min(5, order.length); k++) if (cs[order[k]][2]) r5 = true;
+      for (let k = 0; k < Math.min(20, order.length); k++) if (cs[order[k]][2]) r20 = true;
+      return {
+        r1: Boolean(top[2]), r5, r20,
+        err: top[3], cert: top[1], routed: false
+      };
+    });
+  }
+
+  // Populate track selector
+  const trackSelect = document.getElementById("trackSelect");
+  const trackOrder = ["l5_v7", "sota_v7", "sota_v7_ms3", "l5_v1", "sota_v1"];
+  for (const k of trackOrder) {
+    const opt = document.createElement("option");
+    opt.value = k;
+    opt.textContent = TRACKS[k].label;
+    trackSelect.appendChild(opt);
+  }
+  trackSelect.value = "sota_v7";
+
+  const weightSlider = document.getElementById("weightSlider");
+  const weightVal = document.getElementById("weightVal");
+  const certOnlyToggle = document.getElementById("certOnlyToggle");
+  const fpvRouteToggle = document.getElementById("fpvRouteToggle");
+  const splitSelect = document.getElementById("splitSelect");
+  const viewSelect = document.getElementById("viewSelect");
+  const certThrSlider = document.getElementById("certThrSlider");
+  const certThrVal = document.getElementById("certThrVal");
+
+  fpvRouteToggle.checked = true;
+
+  function renderMain() {
+    const tKey = trackSelect.value;
+    const w = parseFloat(weightSlider.value);
+    const certOnly = certOnlyToggle.checked;
+    const fpvRoute = fpvRouteToggle.checked;
+    weightVal.textContent = certOnly ? "cert only" : w.toFixed(2);
+    weightSlider.disabled = certOnly;
+
+    const allRes = evalTrack(tKey, w, certOnly, fpvRoute);
+    const splitF = splitSelect.value;
+    const viewF = viewSelect.value;
+
+    const idxs = [];
+    for (let i = 0; i < FRAMES.length; i++) {
+      if (splitF !== "all" && FRAMES[i].split !== splitF) continue;
+      if (viewF !== "all" && FRAMES[i].view !== viewF) continue;
+      idxs.push(i);
+    }
+
+    const n = idxs.length;
+    let r1 = 0, r5 = 0, r20 = 0, m50 = 0, m160 = 0;
+    for (const i of idxs) {
+      const r = allRes[i];
+      if (r.r1) r1++;
+      if (r.r5) r5++;
+      if (r.r20) r20++;
+      if (r.err !== null && r.err <= 50) m50++;
+      if (r.err !== null && r.err <= 160) m160++;
+    }
+    const [lo, hi] = wilsonCI(r1, n);
+    document.getElementById("kpiR1").textContent = n ? (r1 / n * 100).toFixed(1) + "%" : "—";
+    document.getElementById("kpiR1Sub").textContent = `${r1} / ${n}  (95% CI ${lo.toFixed(1)}–${hi.toFixed(1)}%)`;
+    document.getElementById("kpiR5").textContent = n ? (r5 / n * 100).toFixed(1) + "%" : "—";
+    document.getElementById("kpiR5Sub").textContent = `${r5} / ${n} frames`;
+    document.getElementById("kpiR20").textContent = n ? (r20 / n * 100).toFixed(1) + "%" : "—";
+    document.getElementById("kpiR20Sub").textContent = `${r20} / ${n} frames`;
+    document.getElementById("kpiM50").textContent = `${m50} ≤ 50 m`;
+    document.getElementById("kpiM160").textContent = `${m160} / ${n} within 160 m`;
+
+    // View breakdown (respecting split filter)
+    const views = ["oblique", "nadir", "thermal", "fpv"];
+    const viewBars = document.getElementById("viewBars");
+    viewBars.innerHTML = "";
+    for (const vw of views) {
+      const sub = FRAMES.map((f, i) => i).filter(i =>
+        (splitF === "all" || FRAMES[i].split === splitF) && FRAMES[i].view === vw
+      );
+      const vn = sub.length;
+      const vr1 = sub.filter(i => allRes[i].r1).length;
+      const vr5 = sub.filter(i => allRes[i].r5).length;
+      const p1 = vn ? vr1 / vn * 100 : 0;
+      const p5 = vn ? vr5 / vn * 100 : 0;
+      viewBars.insertAdjacentHTML("beforeend", `
+        <div class="bar-row">
+          <div class="bar-name">${vw.charAt(0).toUpperCase() + vw.slice(1)} (${vn})</div>
+          <div class="bar-track">
+            <div class="bar-fill secondary" style="width:${p5.toFixed(1)}%"></div>
+            <div class="bar-fill" style="width:${p1.toFixed(1)}%"></div>
+          </div>
+          <div class="bar-num"><strong>${p1.toFixed(1)}%</strong> (${vr1})</div>
+        </div>
+      `);
+    }
+
+    // Error buckets
+    const buckets = [
+      { label: "≤ 25 m", fn: e => e !== null && e <= 25 },
+      { label: "25 – 50 m", fn: e => e !== null && e > 25 && e <= 50 },
+      { label: "50 – 160 m", fn: e => e !== null && e > 50 && e <= 160 },
+      { label: "160 – 500 m", fn: e => e !== null && e > 160 && e <= 500 },
+      { label: "> 500 m / N/A", fn: e => e === null || e > 500 },
+    ];
+    const errBars = document.getElementById("errBars");
+    errBars.innerHTML = "";
+    for (const b of buckets) {
+      const cnt = idxs.filter(i => b.fn(allRes[i].err)).length;
+      const pct = n ? cnt / n * 100 : 0;
+      const cls = b.label.startsWith("≤") || b.label.startsWith("25") ? "bar-fill green" : "bar-fill";
+      errBars.insertAdjacentHTML("beforeend", `
+        <div class="bar-row">
+          <div class="bar-name">${b.label}</div>
+          <div class="bar-track"><div class="${cls}" style="width:${pct.toFixed(1)}%"></div></div>
+          <div class="bar-num"><strong>${cnt}</strong> (${pct.toFixed(1)}%)</div>
+        </div>
+      `);
+    }
+
+    renderCalibration(allRes, idxs);
+  }
+
+  function renderCalibration(allRes, idxs) {
+    const items = idxs.map(i => allRes[i]).filter(r => r.cert !== null);
+    const thr = parseFloat(certThrSlider.value);
+    certThrVal.textContent = thr.toFixed(3);
+
+    const kept = items.filter(r => r.cert >= thr);
+    const hits = kept.filter(r => r.r1).length;
+    const prec = kept.length ? hits / kept.length * 100 : 0;
+    const cov = items.length ? kept.length / items.length * 100 : 0;
+
+    document.getElementById("calPrec").textContent = kept.length ? prec.toFixed(1) + "%" : "—";
+    document.getElementById("calPrecSub").textContent = `${hits} / ${kept.length} kept are R@1 hits`;
+    document.getElementById("calCov").textContent = items.length ? cov.toFixed(1) + "%" : "—";
+    document.getElementById("calCovSub").textContent = `${kept.length} / ${items.length} evaluated frames`;
+
+    // Build Precision-Coverage curve sorted by descending certainty
+    const sorted = [...items].sort((a, b) => b.cert - a.cert);
+    const pts = [];
+    let cumHit = 0;
+    for (let i = 0; i < sorted.length; i++) {
+      if (sorted[i].r1) cumHit++;
+      if (i >= 4 || i === sorted.length - 1) {
+        pts.push({ cov: (i + 1) / sorted.length, prec: cumHit / (i + 1) });
+      }
+    }
+
+    const svg = document.getElementById("calChart");
+    const W = 480, H = 220, L = 44, R = 16, T = 16, B = 32;
+    const pw = W - L - R, ph = H - T - B;
+    const sx = x => L + x * pw;
+    const sy = y => T + (1 - y) * ph;
+
+    let grid = "";
+    for (let g = 0; g <= 4; g++) {
+      const y = sy(g / 4), x = sx(g / 4);
+      grid += `<line x1="${L}" y1="${y}" x2="${W - R}" y2="${y}" stroke="#363a3f" stroke-width="0.5"/>`;
+      grid += `<text x="${L - 6}" y="${y + 4}" text-anchor="end" fill="#b0b4ba" font-size="11">${g * 25}%</text>`;
+      grid += `<text x="${x}" y="${H - 12}" text-anchor="middle" fill="#b0b4ba" font-size="11">${g * 25}%</text>`;
+    }
+
+    const dPath = pts.map((p, i) => `${i ? "L" : "M"}${sx(p.cov).toFixed(1)},${sy(p.prec).toFixed(1)}`).join(" ");
+    const curX = sx(cov / 100), curY = sy(prec / 100);
+    const marker = kept.length
+      ? `<line x1="${curX}" y1="${T}" x2="${curX}" y2="${H - B}" stroke="#46a758" stroke-width="0.75" stroke-dasharray="3,3"/>
+         <circle cx="${curX}" cy="${curY}" r="5" fill="#46a758" stroke="#111113" stroke-width="1.5"/>`
+      : "";
+
+    svg.innerHTML = `
+      ${grid}
+      <path d="${dPath}" fill="none" stroke="#3e63dd" stroke-width="2"/>
+      ${marker}
+      <text x="${L + pw / 2}" y="${H - 1}" text-anchor="middle" fill="#b0b4ba" font-size="11">Coverage (fraction of frames answered)</text>
+    `;
+  }
+
+  // Head-to-Head presets
+  const PRESETS = [
+    { id: "l5_s1", label: "Stage-1 only: real_l5@2000 (320 m)", eval: () => evalTrack("l5_v7", 0.0, false, false) },
+    { id: "l5_v1", label: "Baseline: real_l5 + 0.5*corr_v1", eval: () => evalTrack("l5_v1", 0.5, false, false) },
+    { id: "l5_v7_w05", label: "Lite Release: real_l5 + 0.5*corr_v7", eval: () => evalTrack("l5_v7", 0.5, false, false) },
+    { id: "l5_v7_w10", label: "Lite Release: real_l5 + 1.0*corr_v7", eval: () => evalTrack("l5_v7", 1.0, false, false) },
+    { id: "sota_v7", label: "SOTA v3 (unrouted): ens_sota_v3 + 1.0*corr_v7", eval: () => evalTrack("sota_v7", 1.0, false, false) },
+    { id: "sota_v7_fpv", label: "SOTA v3 (+ FPV-routed): ens_sota_v3 + 1.0*corr_v7", eval: () => evalTrack("sota_v7", 1.0, false, true) },
+    { id: "sota_ms3_fpv", label: "SOTA v3 3-Scale (+ FPV): ens_sota_v3 + corr_v7_ms3", eval: () => evalTrack("sota_v7_ms3", 1.0, false, true) },
+  ];
+  const sysASelect = document.getElementById("sysASelect");
+  const sysBSelect = document.getElementById("sysBSelect");
+  for (const p of PRESETS) {
+    sysASelect.add(new Option(p.label, p.id));
+    sysBSelect.add(new Option(p.label, p.id));
+  }
+  sysASelect.value = "l5_v1";
+  sysBSelect.value = "sota_v7_fpv";
+
+  function renderH2H() {
+    const aRes = PRESETS.find(p => p.id === sysASelect.value).eval();
+    const bRes = PRESETS.find(p => p.id === sysBSelect.value).eval();
+    const aHits = aRes.map(r => r.r1);
+    const bHits = bRes.map(r => r.r1);
+    const mc = exactMcNemar(aHits, bHits);
+
+    document.getElementById("mcnemarSummary").innerHTML = `
+      <span class="pill-stat pos">+${mc.gained} gained</span>
+      <span class="pill-stat neg">&minus;${mc.lost} lost</span>
+      <span class="pill-stat">Net ${mc.gained - mc.lost >= 0 ? "+" : ""}${mc.gained - mc.lost} frames</span>
+      <span class="pill-stat">Exact McNemar p = ${mc.p.toFixed(4)}</span>
+    `;
+
+    const matrix = document.getElementById("dotMatrix");
+    matrix.innerHTML = "";
+    for (let i = 0; i < FRAMES.length; i++) {
+      const f = FRAMES[i];
+      const cls = aHits[i] && bHits[i] ? "both-hit" : (!aHits[i] && bHits[i] ? "b-win" : (aHits[i] && !bHits[i] ? "a-win" : "both-miss"));
+      const div = document.createElement("div");
+      div.className = "cell-dot " + cls;
+      div.title = `${f.id} (${f.split}, ${f.view}) — A:${aHits[i] ? "hit" : "miss"} / B:${bHits[i] ? "hit" : "miss"}`;
+      matrix.appendChild(div);
+    }
+
+    const slices = [
+      { name: "All frames", fn: () => true },
+      { name: "Set A (owl_v0)", fn: f => f.split === "owl_v0" },
+      { name: "Set B (owl_v1 unseen)", fn: f => f.split === "owl_v1" },
+      { name: "Oblique", fn: f => f.view === "oblique" },
+      { name: "Nadir", fn: f => f.view === "nadir" },
+      { name: "Thermal", fn: f => f.view === "thermal" },
+      { name: "FPV", fn: f => f.view === "fpv" },
+    ];
+    const tbody = document.getElementById("h2hTable");
+    tbody.innerHTML = "";
+    for (const sl of slices) {
+      const idxs = FRAMES.map((f, i) => sl.fn(f) ? i : -1).filter(i => i >= 0);
+      const n = idxs.length;
+      const aN = idxs.filter(i => aHits[i]).length;
+      const bN = idxs.filter(i => bHits[i]).length;
+      let g = 0, l = 0;
+      for (const i of idxs) {
+        if (!aHits[i] && bHits[i]) g++;
+        else if (aHits[i] && !bHits[i]) l++;
+      }
+      tbody.insertAdjacentHTML("beforeend", `
+        <tr>
+          <td>${sl.name}</td>
+          <td>${n}</td>
+          <td>${(aN / n * 100).toFixed(1)}% (${aN})</td>
+          <td><strong>${(bN / n * 100).toFixed(1)}%</strong> (${bN})</td>
+          <td>+${g} / &minus;${l}</td>
+        </tr>
+      `);
+    }
+  }
+
+  // Static milestone & dual-scale charts
+  const mBars = document.getElementById("milestoneBars");
+  for (const m of DATA.milestone_summary) {
+    const highlight = m.stage.includes("Lite") || m.stage.includes("SOTA v3 (+ FPV");
+    mBars.insertAdjacentHTML("beforeend", `
+      <div class="bar-row wide-label" title="${m.note}">
+        <div class="bar-name">${m.stage}</div>
+        <div class="bar-track">
+          <div class="bar-fill ${highlight ? "green" : ""}" style="width:${(m.r1 / 45 * 100).toFixed(1)}%"></div>
+        </div>
+        <div class="bar-num"><strong>${m.r1.toFixed(1)}%</strong></div>
+      </div>
+    `);
+  }
+
+  const dBody = document.querySelector("#dualTable tbody");
+  for (const d of DATA.dual_scale_ablation) {
+    const diff = d.r1_dual - d.r1_320;
+    dBody.insertAdjacentHTML("beforeend", `
+      <tr>
+        <td>${d.model}</td>
+        <td>${d.r1_320.toFixed(2)}%</td>
+        <td><strong>${d.r1_dual.toFixed(2)}%</strong></td>
+        <td style="color:var(--grass-11);">+${diff.toFixed(2)} pt</td>
+      </tr>
+    `);
+  }
+
+  // Wire events
+  trackSelect.addEventListener("change", () => {
+    weightSlider.value = TRACKS[trackSelect.value].default_w;
+    renderMain();
+  });
+  for (const el of [weightSlider, certOnlyToggle, fpvRouteToggle, splitSelect, viewSelect, certThrSlider]) {
+    el.addEventListener("input", renderMain);
+    el.addEventListener("change", renderMain);
+  }
+  sysASelect.addEventListener("change", renderH2H);
+  sysBSelect.addEventListener("change", renderH2H);
+
+  renderMain();
+  renderH2H();
+})();
+</script>
+</body>
+</html>

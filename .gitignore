@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+demo_out/
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.jpg
+*.jpeg
+*.png
